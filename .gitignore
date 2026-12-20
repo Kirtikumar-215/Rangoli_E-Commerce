@@ -32,3 +32,6 @@ npm-debug.log*
 # Local Blender / raw 3D working files
 *.blend
 *.blend1
+
+# Local Supabase CLI link metadata
+supabase/.temp/
