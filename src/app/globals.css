@@ -1,0 +1,90 @@
+@import 'tailwindcss';
+@import '../styles/tokens.css';
+
+@theme inline {
+  --color-burgundy: #4b1023;
+  --color-burgundy-deep: #260a16;
+  --color-burgundy-hover: #3a0b1b;
+  --color-gold: #c8a46a;
+  --color-gold-soft: #dfd0b6;
+  --color-gold-ink: #7a5b2a;
+  --color-ivory: #f8f3eb;
+  --color-beige: #eae0d3;
+  --color-charcoal: #191716;
+  --color-umber: #544d47;
+  --color-border-warm: #d9cebf;
+  --color-border-subtle: #e5dccf;
+  --color-success: #1f513f;
+  --color-warning: #8a560b;
+  --color-error: #8f1d24;
+
+  --font-sans: var(--font-sans-body), system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-serif-display), Georgia, 'Times New Roman', serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--brand-ivory);
+  color: var(--brand-charcoal);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+body {
+  min-height: 100vh;
+  background-color: var(--surface-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Tabular lining numerals for INR currency & counters */
+.tabular-price {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Elegant accessible focus ring */
+:focus-visible {
+  outline: 2px solid var(--brand-burgundy);
+  outline-offset: 2px;
+}
+
+.on-dark :focus-visible {
+  outline-color: var(--brand-gold);
+}
+
+/* Skip to content link */
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  padding: 0.625rem 1rem;
+  background-color: var(--brand-burgundy-deep);
+  color: var(--brand-ivory);
+  border: 1px solid var(--brand-gold);
+  font-size: 0.875rem;
+  transform: translateY(-200%);
+  transition: transform 0.2s var(--ease-silk);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}

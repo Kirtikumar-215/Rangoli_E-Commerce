@@ -1,0 +1,63 @@
+flowchart TB
+  subgraph Clients["Client Layer"]
+    WebUser["Customer Browser (Desktop / Mobile Web)"]
+    StoreStaff["Physical Store Staff / Admin Browser"]
+  end
+
+  subgraph Edge["Vercel Edge & CDN (bom1 / Mumbai)"]
+    CDN["Global CDN Cache (Static, ISR, Assets)"]
+    Proxy["Next.js 16 proxy.ts (Headers, Session Refresh, Route Guards)"]
+  end
+
+  subgraph App["Next.js 16 App Router (Node.js 24 LTS Runtime)"]
+    RSC["Server Components (SSR / ISR Storefront & PDP)"]
+    ClientUI["Client Components (Motion, GSAP, Cart, Checkout)"]
+    Viewer3D["Lazy 3D Module (R3F v9, Drei v10, Three.js)"]
+    API["Route Handlers & Server Actions (Zod-Validated)"]
+    WebhookAPI["Razorpay Webhook Route (Raw Body HMAC)"]
+    AdminUI["Role-Protected Admin Console (/admin)"]
+  end
+
+  subgraph Supabase["Supabase Platform (ap-south-1 / Mumbai)"]
+    Auth["Supabase Auth (JWT, Sessions, MFA for Admins)"]
+    PG["PostgreSQL + RLS + Atomic RPCs + tsvector Search"]
+    Storage["Supabase Storage (Genuine Photos, Draco+KTX2 GLBs, Posters)"]
+  end
+
+  subgraph External["External Services"]
+    Razorpay["Razorpay Gateway (INR: UPI, Cards, Netbanking)"]
+    Email["Email Provider (Resend - Order / Alert Emails)"]
+    Courier["Courier / Shipping Adapter (Shiprocket / TBD)"]
+    SMS["Optional SMS / WhatsApp (TBD - Client Input)"]
+    POS["Physical Store POS (Unconfirmed - Future Adapter)"]
+  end
+
+  subgraph Pipeline["Offline 3D Asset Pipeline"]
+    Blender["Blender 4.5 / 5.2 LTS (Drape, PBR, Bake)"]
+    GLTF["gltf-transform CLI (Draco + KTX2 / Basis)"]
+  end
+
+  WebUser --> CDN
+  StoreStaff --> CDN
+  CDN --> Proxy
+  Proxy --> RSC
+  Proxy --> API
+  Proxy --> AdminUI
+  RSC --> ClientUI
+  ClientUI -.->|"Lazy load (WebGL capable)"| Viewer3D
+  Viewer3D --> Storage
+  RSC --> Storage
+  RSC --> PG
+  API --> Auth
+  API --> PG
+  AdminUI --> Auth
+  AdminUI --> PG
+  AdminUI --> Storage
+  API --> Razorpay
+  Razorpay -->|"Signed Webhook POST"| WebhookAPI
+  WebhookAPI --> PG
+  API --> Email
+  API -.->|"Pluggable adapter"| Courier
+  API -.->|"Optional / TBD"| SMS
+  POS -.->|"Not assumed in v1 (Admin/CSV used)"| API
+  Blender --> GLTF --> Storage

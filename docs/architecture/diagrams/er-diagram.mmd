@@ -1,0 +1,313 @@
+erDiagram
+  users ||--o{ user_roles : "has"
+  roles ||--o{ user_roles : "assigned_to"
+  users ||--o{ addresses : "owns"
+  users ||--o| carts : "has"
+  users ||--o{ wishlists : "saves"
+  users ||--o{ orders : "places"
+  users ||--o{ reviews : "writes"
+  users ||--o{ stock_movements : "records"
+
+  categories ||--o{ categories : "parent_of"
+  categories ||--o{ products : "classifies"
+  products ||--o{ product_collections : "mapped_in"
+  collections ||--o{ product_collections : "contains"
+  products ||--o{ product_variants : "has"
+  products ||--o{ product_images : "shows"
+  product_variants ||--o{ product_images : "variant_media"
+  products ||--o{ reviews : "reviewed_on"
+
+  product_variants ||--o{ inventory : "stocked_at"
+  store_locations ||--o{ inventory : "holds"
+  product_variants ||--o{ stock_movements : "ledger_for"
+  store_locations ||--o{ stock_movements : "moved_at"
+  product_variants ||--o{ inventory_reservations : "reserved_for"
+  store_locations ||--o{ inventory_reservations : "held_at"
+
+  carts ||--o{ cart_items : "contains"
+  product_variants ||--o{ cart_items : "selected_in"
+  wishlists ||--o{ wishlist_items : "contains"
+  product_variants ||--o{ wishlist_items : "saved_as"
+
+  orders ||--o{ order_items : "contains"
+  product_variants ||--o{ order_items : "ordered_as"
+  orders ||--o{ payments : "settled_by"
+  orders ||--o{ inventory_reservations : "holds_stock"
+  coupons ||--o{ orders : "discounts"
+  orders ||--o{ reviews : "verifies"
+  orders ||--o{ shipment_events : "tracked_by"
+  store_locations ||--o{ orders : "pickup_or_fulfill"
+  store_locations ||--o{ store_appointments : "hosts"
+
+  users {
+    uuid id PK
+    text email UK
+    text full_name
+    text phone
+    boolean is_active
+    timestamptz privacy_consent_at
+    timestamptz created_at
+  }
+  roles {
+    uuid id PK
+    text code UK
+    text label
+    text description
+  }
+  user_roles {
+    uuid user_id PK,FK
+    uuid role_id PK,FK
+    uuid store_location_id FK
+    uuid granted_by FK
+    timestamptz granted_at
+  }
+  addresses {
+    uuid id PK
+    uuid user_id FK
+    text recipient_name
+    text phone
+    text line1
+    text line2
+    text landmark
+    text city
+    text state_code
+    text pincode
+    text country_code
+    text gstin_optional
+    boolean is_default_shipping
+    boolean is_default_billing
+  }
+  categories {
+    uuid id PK
+    uuid parent_id FK
+    text name
+    text slug UK
+    text image_url
+    int sort_order
+    boolean is_active
+  }
+  collections {
+    uuid id PK
+    text name
+    text slug UK
+    text banner_url
+    timestamptz starts_at
+    timestamptz ends_at
+    boolean is_featured
+    boolean is_active
+  }
+  products {
+    uuid id PK
+    uuid category_id FK
+    text name
+    text slug UK
+    text status
+    text fabric
+    text weave_type
+    text origin_region
+    text zari_type
+    numeric length_meters
+    boolean blouse_included
+    boolean pre_stitched
+    text hsn_code
+    int gst_rate_bps
+    boolean has_3d
+    text glb_url
+    text glb_mobile_url
+    text poster_3d_url
+    tsvector search_vector
+    timestamptz published_at
+  }
+  product_collections {
+    uuid product_id PK,FK
+    uuid collection_id PK,FK
+    int sort_order
+  }
+  product_variants {
+    uuid id PK
+    uuid product_id FK
+    text sku UK
+    text color_name
+    text color_hex
+    text finish_label
+    bigint mrp_paise
+    bigint price_paise
+    bigint cost_paise
+    int weight_grams
+    boolean is_unique_piece
+    boolean is_active
+  }
+  product_images {
+    uuid id PK
+    uuid product_id FK
+    uuid variant_id FK
+    text storage_path
+    text alt_text
+    text shot_type
+    int sort_order
+    boolean is_primary
+    boolean verified_authentic
+  }
+  store_locations {
+    uuid id PK
+    text code UK
+    text name
+    text location_type
+    text city
+    text state_code
+    text pincode
+    boolean accepts_online_fulfillment
+    boolean accepts_pickup
+    boolean is_active
+  }
+  inventory {
+    uuid id PK
+    uuid variant_id FK
+    uuid store_location_id FK
+    int on_hand
+    int reserved
+    int low_stock_threshold
+    timestamptz updated_at
+  }
+  stock_movements {
+    uuid id PK
+    uuid variant_id FK
+    uuid store_location_id FK
+    text movement_type
+    boolean affects_on_hand
+    int quantity_delta
+    int balance_after
+    text reference_type
+    uuid reference_id
+    text external_bill_ref
+    text reason
+    uuid created_by FK
+    timestamptz created_at
+  }
+  inventory_reservations {
+    uuid id PK
+    uuid order_id FK
+    uuid variant_id FK
+    uuid store_location_id FK
+    int quantity
+    text status
+    timestamptz expires_at
+  }
+  carts {
+    uuid id PK
+    uuid user_id FK
+    text guest_token_hash UK
+    uuid coupon_id FK
+    timestamptz expires_at
+  }
+  cart_items {
+    uuid id PK
+    uuid cart_id FK
+    uuid variant_id FK
+    int quantity
+    timestamptz updated_at
+  }
+  wishlists {
+    uuid id PK
+    uuid user_id FK
+    text name
+  }
+  wishlist_items {
+    uuid id PK
+    uuid wishlist_id FK
+    uuid variant_id FK
+    timestamptz created_at
+  }
+  coupons {
+    uuid id PK
+    text code UK
+    text discount_type
+    bigint discount_value
+    bigint max_discount_paise
+    bigint min_order_paise
+    int max_uses_total
+    int max_uses_per_user
+    int used_count
+    timestamptz starts_at
+    timestamptz ends_at
+    boolean is_active
+  }
+  orders {
+    uuid id PK
+    text order_number UK
+    uuid user_id FK
+    text guest_email
+    uuid coupon_id FK
+    uuid fulfill_location_id FK
+    text fulfillment_type
+    text status
+    text currency
+    bigint subtotal_paise
+    bigint discount_paise
+    bigint shipping_paise
+    bigint tax_paise
+    bigint total_paise
+    jsonb shipping_address_snapshot
+    jsonb billing_address_snapshot
+    text invoice_number UK
+    text idempotency_key UK
+    timestamptz placed_at
+  }
+  order_items {
+    uuid id PK
+    uuid order_id FK
+    uuid variant_id FK
+    text product_name_snapshot
+    text sku_snapshot
+    text hsn_code_snapshot
+    int gst_rate_bps_snapshot
+    int quantity
+    bigint unit_price_paise
+    bigint discount_paise
+    bigint tax_paise
+    bigint line_total_paise
+  }
+  payments {
+    uuid id PK
+    uuid order_id FK
+    text provider
+    text provider_order_id UK
+    text provider_payment_id UK
+    text method
+    text status
+    bigint amount_paise
+    bigint refunded_paise
+    text currency
+    boolean signature_verified
+    timestamptz verified_at
+  }
+  reviews {
+    uuid id PK
+    uuid product_id FK
+    uuid user_id FK
+    uuid order_id FK
+    int rating
+    text title
+    text body
+    boolean verified_purchase
+    text status
+    timestamptz created_at
+  }
+  shipment_events {
+    uuid id PK
+    uuid order_id FK
+    text courier_name
+    text awb_number
+    text status
+    text location
+    timestamptz occurred_at
+  }
+  store_appointments {
+    uuid id PK
+    uuid store_location_id FK
+    uuid user_id FK
+    text customer_name
+    text phone
+    timestamptz preferred_at
+    text status
+  }

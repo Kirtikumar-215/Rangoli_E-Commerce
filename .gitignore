@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Next.js
+.next/
+out/
+build/
+dist/
+next-env.d.ts
+
+# Testing
+coverage/
+playwright-report/
+test-results/
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+
+# Misc
+.DS_Store
+*.pem
+*.log
+npm-debug.log*
+.vercel/
+.tsbuildinfo
+*.tsbuildinfo
+
+# Local Blender / raw 3D working files
+*.blend
+*.blend1

@@ -1,0 +1,45 @@
+flowchart TD
+  subgraph Authoring["1. 3D Authoring (Offline Workstation)"]
+    Photo["Genuine Saree Reference Photos & Fabric Swatches"]
+    Blender["Blender 4.5 / 5.2 LTS (Mesh, Drape Sim, UV, PBR Zari/Silk)"]
+    Bake["Bake Cloth Motion (Skeletal / Shape Keys) & PBR Maps"]
+    RawGLB["Export Raw .glb (Textures Embedded)"]
+  end
+
+  subgraph Optimize["2. Optimization & QA Pipeline"]
+    GLTF["gltf-transform CLI"]
+    Draco["KHR_draco_mesh_compression (Geometry)"]
+    KTX2["KHR_texture_basisu / KTX2 (UASTC / ETC1S)"]
+    LOD["Two LOD Tiers: Desktop <= 8 MB | Mobile <= 3.5 MB"]
+    Poster["High-Res 2D Fallback Poster (WebP/AVIF)"]
+    QA["QA Gate: Triangle Budget, Normals, Color Accuracy, License Check"]
+  end
+
+  subgraph Storage["3. Delivery & Admin Binding"]
+    Bucket["Supabase Storage (Versioned Immutable Keys)"]
+    Admin["Admin 3D Asset Binder (SKU/Variant Mapping + has_3d Flag)"]
+  end
+
+  subgraph Runtime["4. Browser Runtime (Progressive Enhancement)"]
+    Detect{"WebGL 2 & Device Capability Check"}
+    Fast2D["Instant 2D Poster + Genuine Multi-Angle Gallery"]
+    LazyR3F["Lazy Dynamic Import: R3F v9 + Drei v10 + Three.js"]
+    Decoders["Self-Hosted Draco & Basis WASM Decoders"]
+    Scene["Interactive Scene (Orbit, Camera Presets, Light Mood, Reduced Motion)"]
+    Fallback["Context-Lost / ErrorBoundary -> Seamless 2D Gallery"]
+  end
+
+  Photo --> Blender --> Bake --> RawGLB --> GLTF
+  GLTF --> Draco --> LOD
+  GLTF --> KTX2 --> LOD
+  Blender --> Poster
+  LOD --> QA
+  Poster --> QA
+  QA --> Bucket
+  Bucket --> Admin
+  Bucket --> Fast2D
+  Fast2D --> Detect
+  Detect -->|"Capable + Desktop Click/Intersection OR Mobile Click-to-Load"| LazyR3F
+  Detect -->|"No WebGL / Low Memory / Save-Data"| Fast2D
+  LazyR3F --> Decoders --> Scene
+  Scene -->|"WebGL Error / Lost Context"| Fallback

@@ -1,0 +1,45 @@
+sequenceDiagram
+  autonumber
+  actor Customer
+  participant UI as Next.js Checkout UI
+  participant API as Checkout API (Server)
+  participant DB as Supabase PostgreSQL
+  participant RZP as Razorpay API
+  participant WH as Webhook Handler (/api/webhooks/razorpay)
+  participant Email as Email Service
+
+  Customer->>UI: Submit Checkout (Address, Coupon, Idempotency Key)
+  UI->>API: POST /api/checkout/create-order
+  API->>API: Validate inputs (Zod) & authenticate user / guest session
+  API->>DB: RPC create_order_with_reservation() [atomic tx, FOR UPDATE]
+  Note over DB: Recompute prices, coupon, GST (paise). Reserve stock (TTL 15m).
+  DB-->>API: order_id, total_paise, reserved_until
+  API->>RZP: orders.create({ amount: total_paise, currency: "INR", receipt })
+  RZP-->>API: razorpay_order_id
+  API->>DB: Insert payments row (status: created, provider_order_id)
+  API-->>UI: Return { order_id, razorpay_order_id, amount_paise, key_id }
+
+  Customer->>RZP: Complete UPI / Card / Netbanking in Razorpay Modal
+  alt Client receives checkout callback
+    RZP-->>UI: { razorpay_order_id, razorpay_payment_id, razorpay_signature }
+    UI->>API: POST /api/payments/verify
+    API->>API: Verify HMAC-SHA256 using timingSafeEqual()
+    API->>DB: RPC finalize_verified_payment() [idempotent]
+    Note over DB: payments -> captured/verified, orders -> paid, reservation -> SALE_ONLINE
+    API-->>UI: Verified Order Confirmation
+  end
+
+  par Authoritative Async Webhook (always runs / reconciles dropped tabs)
+    RZP->>WH: POST webhook (raw body + X-Razorpay-Signature)
+    WH->>WH: Verify raw-body HMAC-SHA256 (timingSafeEqual)
+    WH->>DB: Insert webhook_events (UNIQUE event_id - dedupe)
+    alt Event is new & order.paid / payment.captured
+      WH->>DB: RPC finalize_verified_payment() [idempotent]
+      WH->>Email: Queue Order Confirmation + Invoice
+    else Event is payment.failed
+      WH->>DB: Mark payment attempt failed; keep reservation active until expires_at retry window ends
+    end
+    WH-->>RZP: HTTP 200 OK
+  end
+
+  Note over DB: Scheduled cron releases expired reservations (>15m) back to available stock

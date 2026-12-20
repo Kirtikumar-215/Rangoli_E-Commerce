@@ -1,0 +1,40 @@
+/* RANGOLI Design System Tokens — Phase 2
+ * Palette anchored to verified brand identity:
+ * Primary Burgundy: #4B1023 | Deep Burgundy: #260A16 | Champagne Gold: #C8A46A
+ * Warm Ivory: #F8F3EB       | Soft Beige: #EAE0D3    | Charcoal: #191716 | White: #FFFFFF
+ * Accessible gold-ink (#7A5B2A) used when text requires >= 4.5:1 contrast on ivory/white.
+ */
+
+:root {
+  --brand-burgundy: #4b1023;
+  --brand-burgundy-deep: #260a16;
+  --brand-burgundy-hover: #3a0b1b;
+  --brand-gold: #c8a46a;
+  --brand-gold-soft: #dfd0b6;
+  --brand-gold-ink: #7a5b2a;
+  --brand-ivory: #f8f3eb;
+  --brand-beige: #eae0d3;
+  --brand-charcoal: #191716;
+  --brand-umber: #544d47;
+  --brand-white: #ffffff;
+  --brand-border: #d9cebf;
+  --brand-border-subtle: #e5dccf;
+
+  --status-success: #1f513f;
+  --status-warning: #8a560b;
+  --status-error: #8f1d24;
+
+  --surface-canvas: var(--brand-ivory);
+  --surface-elevated: var(--brand-white);
+  --surface-muted: var(--brand-beige);
+  --surface-dark: var(--brand-burgundy-deep);
+
+  --text-primary: var(--brand-charcoal);
+  --text-secondary: var(--brand-umber);
+  --text-inverse: var(--brand-ivory);
+  --text-accent: var(--brand-gold-ink);
+
+  --header-height: 4.5rem;
+  --announcement-height: 2.25rem;
+  --ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
+}

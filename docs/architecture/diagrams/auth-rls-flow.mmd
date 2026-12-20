@@ -1,0 +1,25 @@
+flowchart TB
+  Req["Incoming HTTP Request"] --> Proxy["Next.js 16 proxy.ts"]
+  Proxy --> Refresh["@supabase/ssr Session Cookie Refresh"]
+  Refresh --> RouteType{"Route Scope?"}
+
+  RouteType -->|"Public Storefront"| PubRSC["Server Component (Anon Key)"]
+  PubRSC --> PubRLS["RLS: active products, categories, collections, approved reviews only"]
+
+  RouteType -->|"Customer Account / Cart / Checkout"| AuthCheck{"Verified JWT? (getClaims for reads, getUser for mutations)"}
+  AuthCheck -->|"No"| Login["Redirect /login or Guest Flow"]
+  AuthCheck -->|"Yes"| CustRLS["RLS: auth.uid() = user_id (Orders, Addresses, Cart, Wishlist)"]
+
+  RouteType -->|"Admin (/admin & /api/admin/*)"| AdminCheck{"Verified getUser() + MFA + RBAC Role Check"}
+  AdminCheck -->|"Denied"| Deny["401 / 403 + Audit Log"]
+  AdminCheck -->|"Authorized"| RoleCheck{"Role Permission Matrix (super_admin, store_manager, catalog_manager, support_agent)"}
+  RoleCheck -->|"Permitted"| ScopedOp["Server Action / Route Handler (Zod Validated + Audit Log)"]
+  ScopedOp --> DB["PostgreSQL RLS / Controlled Privileged RPC"]
+
+  RouteType -->|"Webhook (/api/webhooks/razorpay)"| SigCheck{"Raw-Body HMAC-SHA256 timingSafeEqual?"}
+  SigCheck -->|"Invalid"| Reject["400 Reject + Alert"]
+  SigCheck -->|"Valid"| ServiceClient["Server-Only Service Role (Idempotent Ledger RPC)"]
+  ServiceClient --> DB
+
+  note["Service Role Key NEVER enters browser bundle or Client Components"]
+  ServiceClient -.-> note

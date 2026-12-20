@@ -1,0 +1,46 @@
+flowchart LR
+  subgraph Triggers["Stock Change Sources"]
+    OnlineReserve["Online Checkout Hold"]
+    OnlinePaid["Verified Online Sale"]
+    OnlineCancel["Expired Hold / Cancel"]
+    OfflineSale["Walk-in Physical Store Sale (Admin Entry / CSV)"]
+    Inward["Weaver / Supplier Inward (GRN)"]
+    Transfer["Warehouse <-> Store Transfer"]
+    ReturnItem["Inspected Return (Online / Offline)"]
+    CycleCount["Physical Stock Audit / Adjustment"]
+    FuturePOS["Future POS Adapter (Not Assumed in v1)"]
+  end
+
+  subgraph Guard["PostgreSQL Atomic Transaction Layer"]
+    RPC["Stock Ledger RPC (SELECT ... FOR UPDATE)"]
+    Check["Invariant Checks: on_hand >= 0, reserved >= 0, available >= 0"]
+  end
+
+  subgraph Data["Source of Truth Tables"]
+    Inv["inventory (variant_id x store_location_id)"]
+    Ledger["stock_movements (Append-Only Immutable Ledger)"]
+    Audit["audit_logs (Actor, Reason, Ref, Timestamp)"]
+  end
+
+  subgraph Consumers["Downstream Views"]
+    PDP["Storefront PDP (Online + In-Store Badge)"]
+    AdminAlert["Admin Low-Stock Alerts & CSV Export"]
+  end
+
+  OnlineReserve --> RPC
+  OnlinePaid --> RPC
+  OnlineCancel --> RPC
+  OfflineSale --> RPC
+  Inward --> RPC
+  Transfer --> RPC
+  ReturnItem --> RPC
+  CycleCount --> RPC
+  FuturePOS -.->|"Pluggable adapter"| RPC
+
+  RPC --> Check
+  Check --> Inv
+  Check --> Ledger
+  Check --> Audit
+  Inv --> PDP
+  Ledger --> AdminAlert
+  Inv --> AdminAlert
